@@ -1,14 +1,13 @@
-# MinIO Community 对象存储（模板）
-# 最后一版官方预编译镜像（之后社区只出源码；Docker Hub 已下架，用 Quay）
-# quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+# S3 兼容对象存储（模板；MinIO 社区镜像已不可匿名拉取，改用 pgsty/silo）
+# 复制为 docker-compose.minio.yml 后配合根目录 .env 使用
 # 客户端请使用 path-style（AWS SDK forcePathStyle=true）
-# 从 AIStor 换过来若 /data 格式不兼容，清空 MINIO_DATA_PATH 再起。
+# 若 /data 格式不兼容，清空 MINIO_DATA_PATH 再起。
 
 name: nfx-stack-minio
 
 services:
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
     container_name: NFX-Stack-MinIO
     hostname: minio
     restart: always
