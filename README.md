@@ -12,7 +12,7 @@ NebulaForgeX 的数据面。Identity、Edge、News、Storages 的 Postgres、Red
 
 ## 宿主机端口
 
-从 **10000** 起连续排列，**10025–10029** 预留。产品客户端默认连加粗的那几个。
+从 **10000** 起连续排列，**10026–10029** 预留。产品客户端默认连加粗的那几个。
 
 | 服务 | 数据 / API | UI |
 |------|------------|-----|
@@ -28,6 +28,7 @@ NebulaForgeX 的数据面。Identity、Edge、News、Storages 的 Postgres、Red
 | OTLP gRPC / HTTP | **10016** / 10017 | Collector health 10018 |
 | Collector Prometheus / Prometheus / Loki | 10019 / 10020 / 10021 | Grafana 10022 |
 | OpenSearch | 10023 HTTPS | 10024 Dashboards HTTP |
+| Dozzle（容器实时日志，属 otel） | — | 10025 |
 
 `KAFKA_ADVERTISED_LISTENERS` 用 `KAFKA_INTERNAL_HOST_IP` + `KAFKA_EXTERNAL_PORT`。宿主机上的 Kafka 客户端必须能解析到这个 IP。
 

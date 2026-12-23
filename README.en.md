@@ -12,7 +12,7 @@ This repo does **not** run Traefik. HTTP/HTTPS ingress is [NFX-Edge](https://git
 
 ## Host ports
 
-Sequential from **10000**. **10025–10029** is reserved. Product clients use the bold ports.
+Sequential from **10000**. **10026–10029** is reserved. Product clients use the bold ports.
 
 | Service | Data / API | UI |
 |---------|------------|-----|
@@ -28,6 +28,7 @@ Sequential from **10000**. **10025–10029** is reserved. Product clients use th
 | OTLP gRPC / HTTP | **10016** / 10017 | collector health 10018 |
 | Collector Prometheus / Prometheus / Loki | 10019 / 10020 / 10021 | Grafana 10022 |
 | OpenSearch | 10023 HTTPS | 10024 Dashboards HTTP |
+| Dozzle (live container logs, part of otel) | — | 10025 |
 
 `KAFKA_ADVERTISED_LISTENERS` uses `KAFKA_INTERNAL_HOST_IP` + `KAFKA_EXTERNAL_PORT`. Kafka clients on the host must resolve that IP.
 
