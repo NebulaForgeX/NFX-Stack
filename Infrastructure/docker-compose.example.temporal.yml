@@ -1,0 +1,145 @@
+# Temporal 工作流引擎 + UI（模板）
+# 复制为 docker-compose.temporal.yml 后配合根目录 .env 使用
+# dev 与 secure 共用一套，隔离靠 namespace（Temporal 的多租户单位）：
+#   nfx-identity-dev / nfx-news-dev / nfx-storages-dev / nfx-identity-secure / nfx-news-secure / nfx-storages-secure
+# 任务队列、工作流、Schedule 都在 namespace 里，dev 的 worker 看不到 secure 的任务；一个 UI 看全部。
+# 只有服务端在这里，workflow 代码和 worker 留在各产品仓。
+#
+# 1.30 起官方不再出 auto-setup 镜像，拆成三步：
+# - temporal-schema：admin-tools 一次性建库建表 / 升级表结构（temporal-sql-tool，幂等，每次启动都跑）
+# - temporal：temporalio/server（frontend / history / matching / worker 四个角色一个进程）
+#   镜像不带配置，./config/temporal/docker.yaml 是上游 v1.32.4 的模板，靠环境变量渲染
+# - temporal-init：admin-tools 一次性建上面六个 namespace（retention 7 天）
+# 存储：本文件的 temporal-postgres（不复用 docker-compose.postgresql.yml 那个实例，连接数和生命周期都独立），
+#   库 temporal / temporal_visibility。不要指到远程数据库：每个 history shard 都在轮询持久化层，高延迟会把连接池排满。
+# NUM_HISTORY_SHARDS 建库后不可改，这里一次定为 512。
+# 产品连接：NAS_IP:${TEMPORAL_PORT}；namespace 由各产品 env 的 TEMPORAL_NAMESPACE 决定。
+
+name: nfx-stack-temporal
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "10"
+
+x-db-env: &db-env
+  DB: postgres12
+  DB_PORT: "5432"
+  POSTGRES_SEEDS: temporal-postgres
+  POSTGRES_USER: ${TEMPORAL_POSTGRES_USER}
+  POSTGRES_PWD: ${TEMPORAL_POSTGRES_PASSWORD}
+  DBNAME: temporal
+  VISIBILITY_DBNAME: temporal_visibility
+
+services:
+  temporal-postgres:
+    image: postgres:16-alpine
+    container_name: NFX-Stack-Temporal-PostgreSQL
+    environment:
+      POSTGRES_USER: ${TEMPORAL_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD}
+      POSTGRES_DB: temporal
+    command: ["postgres", "-c", "max_connections=200"]
+    volumes:
+      - ${TEMPORAL_POSTGRES_DATA_PATH:-../Databases/temporal-postgresql}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+    logging: *default-logging
+    restart: always
+
+  temporal-schema:
+    image: temporalio/admin-tools:1.32.4
+    container_name: NFX-Stack-Temporal-Schema
+    environment:
+      <<: *db-env
+      SQL_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$DBNAME create || echo "database $$DBNAME exists"
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$DBNAME setup-schema -v 0.0
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$DBNAME update-schema -d /etc/temporal/schema/postgresql/v12/temporal/versioned
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$VISIBILITY_DBNAME create || echo "database $$VISIBILITY_DBNAME exists"
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$VISIBILITY_DBNAME setup-schema -v 0.0
+        temporal-sql-tool --plugin postgres12 --ep "$$POSTGRES_SEEDS" -p "$$DB_PORT" -u "$$POSTGRES_USER" --db $$VISIBILITY_DBNAME update-schema -d /etc/temporal/schema/postgresql/v12/visibility/versioned
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+    logging: *default-logging
+    restart: "no"
+
+  temporal:
+    image: temporalio/server:1.32.4
+    container_name: NFX-Stack-Temporal
+    environment:
+      <<: *db-env
+      SQL_TLS_ENABLED: "false"
+      NUM_HISTORY_SHARDS: "512"
+      BIND_ON_IP: 0.0.0.0
+      TEMPORAL_ALLOW_NO_AUTH: "true"
+      LOG_LEVEL: info
+    # 上游 entrypoint 不认 --env；这里照它的做法算出广播地址，再用 docker 模板启动
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        export TEMPORAL_BROADCAST_ADDRESS="$$(getent hosts "$$(hostname)" | awk '{print $$1}')"
+        exec temporal-server --root /etc/temporal --env docker start
+    volumes:
+      - ./config/temporal/docker.yaml:/etc/temporal/config/docker.yaml:ro
+      - ./config/temporal/dynamicconfig.yaml:/etc/temporal/config/dynamicconfig/docker.yaml:ro
+    ports:
+      - "${TEMPORAL_HOST:-0.0.0.0}:${TEMPORAL_PORT}:7233"
+    depends_on:
+      temporal-postgres:
+        condition: service_healthy
+      temporal-schema:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 7233"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    mem_limit: 1g
+    cpus: 1
+    logging: *default-logging
+    restart: always
+
+  temporal-init:
+    image: temporalio/admin-tools:1.32.4
+    container_name: NFX-Stack-Temporal-Init
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for ns in nfx-identity-dev nfx-news-dev nfx-storages-dev nfx-identity-secure nfx-news-secure nfx-storages-secure; do
+          temporal operator namespace describe --address temporal:7233 --namespace "$$ns" >/dev/null 2>&1 \
+            || temporal operator namespace create --address temporal:7233 --namespace "$$ns" --retention 7d
+        done
+    depends_on:
+      temporal:
+        condition: service_healthy
+    logging: *default-logging
+    restart: "no"
+
+  temporal-ui:
+    image: temporalio/ui:2.61.0
+    container_name: NFX-Stack-Temporal-UI
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://${TEMPORAL_UI_HOST}:${TEMPORAL_UI_PORT}
+      TEMPORAL_DEFAULT_NAMESPACE: nfx-identity-dev
+    ports:
+      - "${TEMPORAL_UI_HOST:-0.0.0.0}:${TEMPORAL_UI_PORT}:8080"
+    depends_on:
+      temporal:
+        condition: service_healthy
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *default-logging
+    restart: always

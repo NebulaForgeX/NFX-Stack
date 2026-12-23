@@ -27,6 +27,8 @@ PREFERRED_ORDER=(
   docker-compose.centrifugo.yml
   docker-compose.otel.yml
   docker-compose.opensearch.yml
+  docker-compose.temporal.yml
+  docker-compose.mailpit.yml
 )
 
 if [[ ! -f "${ENV_FILE}" ]]; then

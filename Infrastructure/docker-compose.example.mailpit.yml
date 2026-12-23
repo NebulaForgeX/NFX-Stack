@@ -1,0 +1,32 @@
+# 本地邮件收件箱（Mailpit）（模板，复制为 docker-compose.mailpit.yml）：dev 的全部外发邮件都落到这里，不再发真实邮箱。secure 继续走真实 SMTP。
+#
+# UI / REST API：http://NAS_IP:${MAILPIT_UI_PORT}
+# 产品 SMTP：NAS_IP:${MAILPIT_SMTP_PORT}，明文、不需要账号（EMAIL_SMTP_USER / EMAIL_SMTP_PASSWORD 留空）
+# MP_SMTP_AUTH_ACCEPT_ANY：客户端坚持发账号时任何账号都放行，方便不能关认证的客户端
+
+name: nfx-stack-mailpit
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "10"
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: NFX-Stack-Mailpit
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: "50000"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    volumes:
+      - ${MAILPIT_DATA_PATH:-../Databases/mailpit}:/data
+    ports:
+      - "${MAILPIT_HOST:-0.0.0.0}:${MAILPIT_SMTP_PORT}:1025"
+      - "${MAILPIT_HOST:-0.0.0.0}:${MAILPIT_UI_PORT}:8025"
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *default-logging
+    restart: always
