@@ -46,7 +46,7 @@ NebulaForgeX 的数据面。Identity、Edge、News、Storages 的 Postgres、Red
 
 Temporal 是 dev 与 secure 共用的一套服务端，隔离靠 namespace：`nfx-identity-dev`、`nfx-news-dev`、`nfx-storages-dev` 和对应的 `*-secure`，由 `temporal-init` 自动创建（retention 7 天）。产品用 `NAS_IP:10026` 加自己的 `TEMPORAL_NAMESPACE` 连接，workflow 和 worker 留在产品仓。它自带一个独立的 `postgres:18`，不复用 10004 那个实例。`NUM_HISTORY_SHARDS` 固定 512，建库后不能改。
 
-Mailpit 是 dev 的假 SMTP：产品 dev env 写 `EMAIL_SMTP_HOST=NAS_IP`、`EMAIL_SMTP_PORT=10028`，`EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` 留空（明文连接上 Go `net/smtp` 不肯发账号），邮件在 10029 的网页里看，一封都不会真的发出去。secure 继续用真实 SMTP。
+Mailpit 是公共的假 SMTP：谁需要谁连 `NAS_IP:10028`（明文、任意账号或不带账号都收），邮件在 10029 的网页里看，一封都不会真的发出去。
 
 无 AVX 的 CPU 不要把 MongoDB 升过 4.4，本仓固定 4.4 系列（当前 `mongo:4.4.30`，4.4 的最后一版补丁）。OpenSearch 密码要过 zxcvbn，而且只在数据目录第一次初始化时生效。
 
