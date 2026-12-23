@@ -11,7 +11,7 @@ x-logging: &default-logging
 
 services:
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:0.160.0
+    image: otel/opentelemetry-collector-contrib:0.167.0
     container_name: NFX-Stack-Otel-Collector
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
     env_file:
@@ -32,7 +32,7 @@ services:
     restart: always
 
   jaeger:
-    image: jaegertracing/jaeger:2.20.0
+    image: jaegertracing/jaeger:2.23.0
     container_name: NFX-Stack-Jaeger
     env_file:
       - ../.env
@@ -44,7 +44,7 @@ services:
     restart: always
 
   prometheus:
-    image: prom/prometheus:v3.14.0
+    image: prom/prometheus:v3.17.0
     container_name: NFX-Stack-Prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -62,7 +62,7 @@ services:
     restart: always
 
   loki:
-    image: grafana/loki:3.7.7
+    image: grafana/loki:3.7.11
     container_name: NFX-Stack-Loki
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
@@ -77,7 +77,7 @@ services:
     restart: always
 
   grafana:
-    image: grafana/grafana:13.2.1
+    image: grafana/grafana:13.4.1
     container_name: NFX-Stack-Grafana
     env_file:
       - ../.env

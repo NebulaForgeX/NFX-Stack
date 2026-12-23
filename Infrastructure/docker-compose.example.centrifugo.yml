@@ -5,7 +5,7 @@ name: nfx-stack-centrifugo
 
 services:
   centrifugo:
-    image: centrifugo/centrifugo:v6.9.4
+    image: centrifugo/centrifugo:v6.10.6
     container_name: NFX-Stack-Centrifugo
     command: centrifugo -c config.json
     env_file:

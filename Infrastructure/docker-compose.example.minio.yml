@@ -7,7 +7,7 @@ name: nfx-stack-minio
 
 services:
   minio:
-    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    image: pgsty/silo:RELEASE.2026-12-16T00-00-00Z
     container_name: NFX-Stack-MinIO
     hostname: minio
     restart: always

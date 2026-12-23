@@ -11,7 +11,7 @@ x-logging: &default-logging
 
 services:
   mysql:
-    image: mysql:9.7.2
+    image: mysql:9.7.4
     container_name: NFX-Stack-MySQL
     restart: always
     environment:

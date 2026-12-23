@@ -4,7 +4,7 @@ name: nfx-stack-rabbitmq
 
 services:
   rabbitmq:
-    image: rabbitmq:4.3.5-management
+    image: rabbitmq:4.4.2-management
     container_name: NFX-Stack-RabbitMQ
     hostname: ${RABBITMQ_HOST_NAME:-rabbitmq}
     restart: always

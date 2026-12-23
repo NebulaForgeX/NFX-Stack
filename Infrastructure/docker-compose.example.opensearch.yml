@@ -11,7 +11,7 @@ x-logging: &default-logging
 
 services:
   opensearch:
-    image: opensearchproject/opensearch:3.8.0
+    image: opensearchproject/opensearch:3.10.1
     container_name: NFX-Stack-OpenSearch
     hostname: opensearch
     environment:
@@ -47,7 +47,7 @@ services:
     restart: always
 
   opensearch-dashboards:
-    image: opensearchproject/opensearch-dashboards:3.8.0
+    image: opensearchproject/opensearch-dashboards:3.10.0
     container_name: NFX-Stack-OpenSearch-Dashboards
     volumes:
       - ./config/opensearch_dashboards.yml:/usr/share/opensearch-dashboards/config/opensearch_dashboards.yml:ro

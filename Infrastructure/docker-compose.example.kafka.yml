@@ -10,7 +10,7 @@ x-logging: &default-logging
 
 services:
   kafka:
-    image: apache/kafka:4.3.1
+    image: apache/kafka:4.4.0
     container_name: NFX-Stack-Kafka
     hostname: kafka
     restart: always
@@ -40,7 +40,7 @@ services:
         max-file: "10"
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:v0.7.2
+    image: kafbat/kafka-ui:v1.5.1
     container_name: NFX-Stack-Kafka-UI
     restart: always
     depends_on:

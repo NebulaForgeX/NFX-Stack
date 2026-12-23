@@ -8,7 +8,7 @@
 # 1.30 起官方不再出 auto-setup 镜像，拆成三步：
 # - temporal-schema：admin-tools 一次性建库建表 / 升级表结构（temporal-sql-tool，幂等，每次启动都跑）
 # - temporal：temporalio/server（frontend / history / matching / worker 四个角色一个进程）
-#   镜像不带配置，./config/temporal/docker.yaml 是上游 v1.32.4 的模板，靠环境变量渲染
+#   镜像不带配置，./config/temporal/docker.yaml 是上游 v1.33.0 的模板（与 1.32.4 相同），靠环境变量渲染
 # - temporal-init：admin-tools 一次性建上面六个 namespace（retention 7 天）
 # 存储：本文件的 temporal-postgres（不复用 docker-compose.postgresql.yml 那个实例，连接数和生命周期都独立），
 #   库 temporal / temporal_visibility。不要指到远程数据库：每个 history shard 都在轮询持久化层，高延迟会把连接池排满。
@@ -34,15 +34,16 @@ x-db-env: &db-env
 
 services:
   temporal-postgres:
-    image: postgres:16-alpine
+    image: postgres:18.7-alpine
     container_name: NFX-Stack-Temporal-PostgreSQL
     environment:
       POSTGRES_USER: ${TEMPORAL_POSTGRES_USER}
       POSTGRES_PASSWORD: ${TEMPORAL_POSTGRES_PASSWORD}
       POSTGRES_DB: temporal
+    # PostgreSQL 18+ 挂载到 /var/lib/postgresql（数据在版本子目录内）
     command: ["postgres", "-c", "max_connections=200"]
     volumes:
-      - ${TEMPORAL_POSTGRES_DATA_PATH:-../Databases/temporal-postgresql}:/var/lib/postgresql/data
+      - ${TEMPORAL_POSTGRES_DATA_PATH:-../Databases/temporal-postgresql}:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d temporal"]
       interval: 5s
@@ -53,7 +54,7 @@ services:
     restart: always
 
   temporal-schema:
-    image: temporalio/admin-tools:1.32.4
+    image: temporalio/admin-tools:1.33.0
     container_name: NFX-Stack-Temporal-Schema
     environment:
       <<: *db-env
@@ -75,7 +76,7 @@ services:
     restart: "no"
 
   temporal:
-    image: temporalio/server:1.32.4
+    image: temporalio/server:1.33.0
     container_name: NFX-Stack-Temporal
     environment:
       <<: *db-env
@@ -112,7 +113,7 @@ services:
     restart: always
 
   temporal-init:
-    image: temporalio/admin-tools:1.32.4
+    image: temporalio/admin-tools:1.33.0
     container_name: NFX-Stack-Temporal-Init
     entrypoint: ["/bin/sh", "-c"]
     command:

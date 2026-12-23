@@ -10,7 +10,7 @@ x-logging: &default-logging
 
 services:
   redis:
-    image: redis:8.8.2
+    image: redis:8.12.2
     container_name: NFX-Stack-Redis
     restart: always
     command: >
@@ -32,7 +32,7 @@ services:
     logging: *default-logging
 
   redis-ui:
-    image: redis/redisinsight:3.8.0
+    image: redis/redisinsight:3.12.0
     container_name: NFX-Stack-Redis-UI
     restart: always
     ports:
