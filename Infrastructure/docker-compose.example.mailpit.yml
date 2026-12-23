@@ -1,7 +1,7 @@
-# 本地邮件收件箱（Mailpit）（模板，复制为 docker-compose.mailpit.yml）：dev 的全部外发邮件都落到这里，不再发真实邮箱。secure 继续走真实 SMTP。
+# 本地邮件收件箱（Mailpit）（模板，复制为 docker-compose.mailpit.yml）：公共服务，谁需要谁连；收到的邮件都留在这里，不会真的发出去。
 #
 # UI / REST API：http://NAS_IP:${MAILPIT_UI_PORT}
-# 产品 SMTP：NAS_IP:${MAILPIT_SMTP_PORT}，明文、不需要账号（EMAIL_SMTP_USER / EMAIL_SMTP_PASSWORD 留空）
+# SMTP：NAS_IP:${MAILPIT_SMTP_PORT}，明文，不带账号或任意账号都收
 # MP_SMTP_AUTH_ACCEPT_ANY：客户端坚持发账号时任何账号都放行，方便不能关认证的客户端
 
 name: nfx-stack-mailpit

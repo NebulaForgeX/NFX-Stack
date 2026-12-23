@@ -106,7 +106,7 @@ Data paths belong in the NFX-Stack `.env`: `MYSQL_DATA_PATH`, `MONGO_DATA_PATH`,
 
 Temporal is one server shared by dev and secure, isolated by namespace: `nfx-identity-dev`, `nfx-news-dev`, `nfx-storages-dev` and the matching `*-secure` ones, created automatically by `temporal-init` (7-day retention). Products connect to `NAS_IP:10026` with their own `TEMPORAL_NAMESPACE`; workflows and workers stay in the product repos. It runs its own `postgres:18` instead of reusing the instance on 10004. `NUM_HISTORY_SHARDS` is fixed at 512 and cannot change after the database is created.
 
-Mailpit is the fake SMTP server for dev: set `EMAIL_SMTP_HOST=NAS_IP` and `EMAIL_SMTP_PORT=10028` in a product's dev env and leave `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` empty (Go `net/smtp` won't send credentials over a plaintext connection). Mail shows up in the web UI on 10029 and is never delivered. Secure keeps using real SMTP.
+Mailpit is a shared fake SMTP server: anything that needs it connects to `NAS_IP:10028` (plaintext, any credentials or none). Mail shows up in the web UI on 10029 and is never delivered.
 
 On a CPU without AVX, do not raise MongoDB past 4.4. This repo pins the 4.4 line (currently `mongo:4.4.30`, its last patch). The OpenSearch password must pass zxcvbn, and it applies only the first time the data directory is initialized.
 
